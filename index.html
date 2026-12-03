@@ -14,7 +14,7 @@
   --font:Inter,system-ui,sans-serif;
 }
 *{box-sizing:border-box} body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink)}
-button,input,select,textarea{font:inherit} a{color:var(--accent)}
+button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.primary{text-decoration:none}
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--glass);color:#f4f5fb;backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
 .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#6d28ff,#a78bfa);box-shadow:0 6px 16px rgba(109,40,255,.35)}
@@ -38,6 +38,9 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)}
 .eyebrow{display:inline-flex;background:#efe9ff;color:var(--accent-deep);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:999px;margin-bottom:10px}
 .hero h1{margin:0 0 8px;font-size:30px;letter-spacing:-.035em;line-height:1.12}
 .hero p{margin:0;color:var(--muted);max-width:56ch;line-height:1.55}
+.hero-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.hero-note{font-size:13px;font-weight:600;color:var(--muted)}
+#brand-kit{scroll-margin-top:82px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
 .panel-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .panel-hd h3{margin:0;font-size:16px}
@@ -76,12 +79,13 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)}
   <div class="brand"><div class="logo"></div>BrandApply</div>
   <div class="nav-actions">
     <button class="ghost" type="button" id="resetBtn">Reset</button>
+    <a class="ghost" href="#brand-kit">Try it free</a>
     <button class="primary" type="button" id="exportPngBtn" disabled>Export PNG</button>
   </div>
 </header>
 
 <main class="shell">
-  <aside class="kit" aria-label="Brand kit controls">
+  <aside class="kit" id="brand-kit" tabindex="-1" aria-label="Brand kit controls">
     <h2>Brand kit</h2>
     <p class="title" id="kitTitle">Custom kit</p>
 
@@ -124,7 +128,7 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)}
 
     <div class="divider"></div>
     <button class="primary" style="width:100%" type="button" id="applyBtn">One-Click Apply</button>
-    <p class="hint">Persists to localStorage. Export PNG / SVG / HTML after apply.</p>
+    <p class="hint">Free to use. Persists to localStorage. Export PNG / SVG / HTML after apply.</p>
     <div class="divider"></div>
     <div class="field"><label for="preset">Load preset</label>
       <select id="preset">
@@ -140,6 +144,10 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)}
       <div class="eyebrow">Play #2 · MVP</div>
       <h1>Apply any brand kit in one click — every time.</h1>
       <p>Reliable before → after apply across Social Carousel, Launch Banner, Pitch Slide, and Product Card. Client-side only — no account required.</p>
+      <div class="hero-actions">
+        <a class="primary" href="#brand-kit">Try it free</a>
+        <span class="hero-note">Free to use</span>
+      </div>
     </div>
 
     <div class="panel">
@@ -203,7 +211,7 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)}
 const PRESETS = {
   northwind: { brandName:'Northwind Coffee', initials:'NW', primary:'#2B1B12', secondary:'#C47A3A', headingFont:"Fraunces, Georgia, serif", bodyFont:"Inter, system-ui, sans-serif", tone:'warm', headline:'Autumn tasting menu', subcopy:'Join us this weekend for pour-overs and pastry pairings.', ctaText:'Reserve a seat' },
   pulse: { brandName:'Pulse Fitness', initials:'PF', primary:'#111827', secondary:'#FF4D2E', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"Inter, system-ui, sans-serif", tone:'bold', headline:'30-day reset challenge', subcopy:'Morning HIIT, evening mobility. No gym ego — just results.', ctaText:'Join the challenge' },
-  lumen: { brandName:'Lumen Labs', initials:'LL', primary:'#0B1026', secondary:'#6D28FF', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"'IBM Plex Sans', sans-serif", tone:'tech', headline:'Ship brand-safe drafts faster', subcopy:'AI briefs in Slack. On-brand slides out before standup.', ctaText:'Start free trial' }
+  lumen: { brandName:'Lumen Labs', initials:'LL', primary:'#0B1026', secondary:'#6D28FF', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"'IBM Plex Sans', sans-serif", tone:'tech', headline:'Ship brand-safe drafts faster', subcopy:'AI briefs in Slack. On-brand slides out before standup.', ctaText:'Try it free' }
 };
 
 const STORE_KEY = 'brandapply.v1';
@@ -419,6 +427,17 @@ document.querySelectorAll('.tpl').forEach(btn=>{
     paintBefore();
     paintAfter(kitFromForm(), applied);
     persist();
+  });
+});
+document.querySelectorAll('a[href="#brand-kit"]').forEach(link=>{
+  link.addEventListener('click', (e)=>{
+    const kit=$('brand-kit');
+    if(!kit) return;
+    e.preventDefault();
+    kit.scrollIntoView({behavior:'smooth', block:'start'});
+    const name=$('brandName');
+    if(name) name.focus({preventScroll:true});
+    if(history.replaceState) history.replaceState(null, '', '#brand-kit');
   });
 });
 $('applyBtn').addEventListener('click', applyBrand);
