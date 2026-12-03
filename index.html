@@ -36,8 +36,9 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
 .workspace{display:flex;flex-direction:column;gap:14px}
 .hero{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
 .eyebrow{display:inline-flex;background:#efe9ff;color:var(--accent-deep);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:999px;margin-bottom:10px}
-.hero h1{margin:0 0 8px;font-size:30px;letter-spacing:-.035em;line-height:1.12}
+.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:-.035em;line-height:1.12}
 .hero p{margin:0;color:var(--muted);max-width:56ch;line-height:1.55}
+.hero p.tagline{margin:0 0 12px;font-size:15px;font-weight:400;color:#8b90a5;line-height:1.4}
 .hero-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
 .hero-note{font-size:13px;font-weight:600;color:var(--muted)}
 #brand-kit{scroll-margin-top:82px}
@@ -79,7 +80,7 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
   <div class="brand"><div class="logo"></div>BrandApply</div>
   <div class="nav-actions">
     <button class="ghost" type="button" id="resetBtn">Reset</button>
-    <a class="ghost" href="#brand-kit">Try it free</a>
+    <a class="ghost" href="#brand-kit">Try it with love</a>
     <button class="primary" type="button" id="exportPngBtn" disabled>Export PNG</button>
   </div>
 </header>
@@ -128,7 +129,7 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
 
     <div class="divider"></div>
     <button class="primary" style="width:100%" type="button" id="applyBtn">One-Click Apply</button>
-    <p class="hint">Free to use. Persists to localStorage. Export PNG / SVG / HTML after apply.</p>
+    <p class="hint">Love to use. Persists to localStorage. Export PNG / SVG / HTML after apply.</p>
     <div class="divider"></div>
     <div class="field"><label for="preset">Load preset</label>
       <select id="preset">
@@ -143,10 +144,11 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
     <div class="hero">
       <div class="eyebrow">Play #2 · MVP</div>
       <h1>Apply any brand kit in one click — every time.</h1>
+      <p class="tagline">Forever when it's love</p>
       <p>Reliable before → after apply across Social Carousel, Launch Banner, Pitch Slide, and Product Card. Client-side only — no account required.</p>
       <div class="hero-actions">
-        <a class="primary" href="#brand-kit">Try it free</a>
-        <span class="hero-note">Free to use</span>
+        <a class="primary" href="#brand-kit">Try it with love</a>
+        <span class="hero-note">Love to use</span>
       </div>
     </div>
 
@@ -204,14 +206,14 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
     </div>
   </section>
 </main>
-<footer class="site-foot">Free to use. @bidle</footer>
+<footer class="site-foot">Love to use. Forever when it's love. @bidle</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 const PRESETS = {
   northwind: { brandName:'Northwind Coffee', initials:'NW', primary:'#2B1B12', secondary:'#C47A3A', headingFont:"Fraunces, Georgia, serif", bodyFont:"Inter, system-ui, sans-serif", tone:'warm', headline:'Autumn tasting menu', subcopy:'Join us this weekend for pour-overs and pastry pairings.', ctaText:'Reserve a seat' },
   pulse: { brandName:'Pulse Fitness', initials:'PF', primary:'#111827', secondary:'#FF4D2E', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"Inter, system-ui, sans-serif", tone:'bold', headline:'30-day reset challenge', subcopy:'Morning HIIT, evening mobility. No gym ego — just results.', ctaText:'Join the challenge' },
-  lumen: { brandName:'Lumen Labs', initials:'LL', primary:'#0B1026', secondary:'#6D28FF', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"'IBM Plex Sans', sans-serif", tone:'tech', headline:'Ship brand-safe drafts faster', subcopy:'AI briefs in Slack. On-brand slides out before standup.', ctaText:'Try it free' }
+  lumen: { brandName:'Lumen Labs', initials:'LL', primary:'#0B1026', secondary:'#6D28FF', headingFont:"'Space Grotesk', Inter, sans-serif", bodyFont:"'IBM Plex Sans', sans-serif", tone:'tech', headline:'Ship brand-safe drafts faster', subcopy:'AI briefs in Slack. On-brand slides out before standup.', ctaText:'Try it with love' }
 };
 
 const STORE_KEY = 'brandapply.v1';

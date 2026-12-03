@@ -2,7 +2,7 @@
 
 One-click brand kit apply for freelancers and small marketing teams. Client-side SPA: kit editor, 4 live preview templates, PNG/SVG/HTML export, localStorage persistence.
 
-Free to use. **Try it free** in the page header and hero jumps straight into the brand kit. No account.
+Love to use. **Try it with love** in the page header and hero jumps straight into the brand kit. The line under the heading is “Forever when it's love”. No account.
 
 ## Local preview
 
