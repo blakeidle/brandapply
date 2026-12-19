@@ -16,9 +16,13 @@
 }
 *{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:var(--font);background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 a{color:var(--accent)} a.primary{text-decoration:none}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--glass);color:#f4f5fb;backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 22px;background:var(--glass);color:#f4f5fb;backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
 .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#6d28ff,#a78bfa);box-shadow:0 6px 16px rgba(109,40,255,.35)}
+.site-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ghost{display:inline-flex;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none}
+.ghost:hover,.ghost:focus-visible{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);outline:none}
+.ghost:focus-visible{box-shadow:0 0 0 3px rgba(167,139,250,.35)}
 .primary{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:650;box-shadow:0 10px 24px rgba(109,40,255,.28)}
 .primary:hover{background:var(--accent-deep)}
 .primary:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(109,40,255,.28),0 10px 24px rgba(109,40,255,.28)}
@@ -36,6 +40,10 @@ a{color:var(--accent)} a.primary{text-decoration:none}
 <body>
 <header class="topbar">
   <div class="brand"><div class="logo"></div>BrandApply</div>
+  <nav class="site-nav" aria-label="Hub and wiki">
+    <a class="ghost" href="https://hub.blakeidle.com/">Hub</a>
+    <a class="ghost" href="https://hub.blakeidle.com/wiki/">Wiki</a>
+  </nav>
 </header>
 <main class="wrap">
   <section class="card">

@@ -15,11 +15,14 @@
 }
 *{box-sizing:border-box} body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.primary{text-decoration:none}
-.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--glass);color:#f4f5fb;backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 22px;background:var(--glass);color:#f4f5fb;backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
 .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#6d28ff,#a78bfa);box-shadow:0 6px 16px rgba(109,40,255,.35)}
-.nav-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.site-nav,.nav-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.site-nav{margin-right:auto}
 .ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;padding:8px 14px;border-radius:999px;cursor:pointer}
+a.ghost:hover,a.ghost:focus-visible{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);outline:none}
+a.ghost:focus-visible{box-shadow:0 0 0 3px rgba(167,139,250,.35)}
 .primary{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:650;box-shadow:0 10px 24px rgba(109,40,255,.28)}
 .primary:hover{background:var(--accent-deep)}.primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .shell{max-width:1240px;margin:0 auto;padding:22px;display:grid;grid-template-columns:340px 1fr;gap:18px}
@@ -98,6 +101,10 @@ button,input,select,textarea{font:inherit} a{color:var(--accent)} a.ghost,a.prim
 <body>
 <header class="topbar">
   <div class="brand"><div class="logo"></div>BrandApply</div>
+  <nav class="site-nav" aria-label="Hub and wiki">
+    <a class="ghost" href="https://hub.blakeidle.com/">Hub</a>
+    <a class="ghost" href="https://hub.blakeidle.com/wiki/">Wiki</a>
+  </nav>
   <div class="nav-actions">
     <button class="ghost" type="button" id="resetBtn">Reset</button>
     <a class="ghost love-cta" href="#brand-kit">Try it with love<span class="love-mark" aria-hidden="true">♡</span></a>
