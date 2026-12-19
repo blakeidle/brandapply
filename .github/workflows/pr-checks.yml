@@ -1,0 +1,344 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Fast repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run existing tests, linters, and builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          ran=0
+
+          if [[ -f package.json ]]; then
+            if [[ -f package-lock.json ]]; then
+              npm ci
+            elif [[ -f yarn.lock ]]; then
+              corepack enable
+              yarn install --frozen-lockfile
+            elif [[ -f pnpm-lock.yaml ]]; then
+              corepack enable
+              pnpm install --frozen-lockfile
+            else
+              npm install
+            fi
+
+            node -e '
+              const pkg = require("./package.json");
+              const scripts = pkg.scripts || {};
+              for (const name of ["lint", "test", "build"]) {
+                if (typeof scripts[name] === "string" && scripts[name].trim()) {
+                  console.log(name);
+                }
+              }
+            ' | while IFS= read -r script; do
+              echo "Running npm run ${script}"
+              npm run "${script}"
+            done
+            ran=1
+          fi
+
+          if [[ -f Makefile ]] && grep -Eq '^test:' Makefile; then
+            echo "Running make test"
+            make test
+            ran=1
+          fi
+
+          if [[ -f pyproject.toml || -f pytest.ini || -f setup.cfg || -d tests ]]; then
+            if python3 -c 'import pytest' >/dev/null 2>&1; then
+              echo "Running pytest"
+              python3 -m pytest
+              ran=1
+            fi
+          fi
+
+          if [[ "${ran}" -eq 0 ]]; then
+            echo "No package.json, Makefile test target, or pytest suite found; skipping project test/lint/build."
+          fi
+
+      - name: Check JavaScript/ESM syntax and JSON validity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path(".").resolve()
+          skip_dirs = {".git", "node_modules", "dist", "build", "coverage"}
+          js_files = []
+          json_files = []
+
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              if any(part in skip_dirs for part in path.parts):
+                  continue
+              suffix = path.suffix.lower()
+              if suffix in {".js", ".mjs"}:
+                  js_files.append(path)
+              elif suffix == ".json":
+                  json_files.append(path)
+
+          failed = False
+
+          if not js_files:
+              print("No .js or .mjs files found; JavaScript syntax check skipped.")
+          for path in sorted(js_files):
+              rel = path.relative_to(root)
+              result = subprocess.run(
+                  ["node", "--check", str(path)],
+                  capture_output=True,
+                  text=True,
+              )
+              if result.returncode != 0:
+                  failed = True
+                  print(f"JavaScript syntax error in {rel}:")
+                  sys.stdout.write(result.stderr or result.stdout)
+              else:
+                  print(f"OK  {rel}")
+
+          if not json_files:
+              print("No .json files found; JSON validity check skipped.")
+          for path in sorted(json_files):
+              rel = path.relative_to(root)
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                  failed = True
+                  print(f"Invalid JSON in {rel}: {exc}")
+              else:
+                  print(f"OK  {rel}")
+
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Verify CNAME if present
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -e CNAME ]]; then
+            echo "No CNAME file present; skipping."
+            exit 0
+          fi
+          if [[ ! -f CNAME ]]; then
+            echo "CNAME exists but is not a regular file."
+            exit 1
+          fi
+          content="$(tr -d '[:space:]' < CNAME)"
+          if [[ -z "${content}" ]]; then
+            echo "CNAME exists but is empty."
+            exit 1
+          fi
+          echo "CNAME is present and non-empty: ${content}"
+
+      - name: Verify local HTML links
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          ROOT = Path(".").resolve()
+          SKIP_DIRS = {".git", "node_modules", "dist", "build", "coverage"}
+          ATTRS = {"href", "src", "action", "poster", "cite", "data"}
+          SKIP_PREFIXES = (
+              "http://",
+              "https://",
+              "//",
+              "mailto:",
+              "tel:",
+              "javascript:",
+              "data:",
+              "blob:",
+              "about:",
+          )
+          PLACEHOLDER_RE = re.compile(
+              r"(\{\{.*?\}\}|\{%.*?%\}|\$\{.*?\}|<%.*?%>|\{[A-Za-z_][\w.-]*\})"
+          )
+
+          class LinkParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.links = []
+
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if name.lower() in ATTRS and value:
+                          self.links.append(value.strip())
+
+              def handle_startendtag(self, tag, attrs):
+                  self.handle_starttag(tag, attrs)
+
+          def should_skip(url: str) -> bool:
+              if not url or url.startswith("#"):
+                  return True
+              lowered = url.lower()
+              if lowered.startswith(SKIP_PREFIXES):
+                  return True
+              if PLACEHOLDER_RE.search(url):
+                  return True
+              return False
+
+          def candidates(base_dir: Path, raw: str):
+              parsed = urlsplit(raw)
+              path = unquote(parsed.path)
+              if not path:
+                  return []
+              if path.startswith("/"):
+                  target = (ROOT / path.lstrip("/")).resolve()
+              else:
+                  target = (base_dir / path).resolve()
+              try:
+                  target.relative_to(ROOT)
+              except ValueError:
+                  return [target]
+
+              options = [target]
+              if path.endswith("/") or target.is_dir() or not target.suffix:
+                  options.append(target / "index.html")
+                  options.append(target / "index.htm")
+              if not target.suffix:
+                  options.append(Path(str(target) + ".html"))
+              # Preserve order while dropping duplicates.
+              seen = set()
+              unique = []
+              for option in options:
+                  key = str(option)
+                  if key not in seen:
+                      seen.add(key)
+                      unique.append(option)
+              return unique
+
+          def resolves(paths) -> bool:
+              for path in paths:
+                  try:
+                      path.relative_to(ROOT)
+                  except ValueError:
+                      return False
+                  if path.is_file():
+                      return True
+                  if path.is_dir() and (
+                      (path / "index.html").is_file() or (path / "index.htm").is_file()
+                  ):
+                      return True
+              return False
+
+          html_files = []
+          for path in ROOT.rglob("*"):
+              if not path.is_file():
+                  continue
+              if any(part in SKIP_DIRS for part in path.parts):
+                  continue
+              if path.suffix.lower() in {".html", ".htm"}:
+                  html_files.append(path)
+
+          if not html_files:
+              print("No HTML files found; local link check skipped.")
+              sys.exit(0)
+
+          failures = []
+          checked = 0
+          for html_path in sorted(html_files):
+              parser = LinkParser()
+              parser.feed(html_path.read_text(encoding="utf-8", errors="replace"))
+              rel_html = html_path.relative_to(ROOT)
+              for raw in parser.links:
+                  if should_skip(raw):
+                      continue
+                  checked += 1
+                  options = candidates(html_path.parent, raw)
+                  if not options or not resolves(options):
+                      failures.append(f"{rel_html}: unresolved local link {raw!r}")
+
+          if failures:
+              print("Broken local HTML links:")
+              for item in failures:
+                  print(f"  {item}")
+              sys.exit(1)
+
+          print(
+              f"Checked {checked} local/relative HTML link(s) across "
+              f"{len(html_files)} file(s); all resolved."
+          )
+          PY
+
+      - name: Scan for committed secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          ROOT = Path(".").resolve()
+          SKIP_DIRS = {".git", "node_modules", "dist", "build", "coverage"}
+          SKIP_SUFFIXES = {
+              ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf",
+              ".woff", ".woff2", ".ttf", ".eot", ".zip", ".gz", ".tgz",
+              ".mp3", ".mp4", ".mov", ".wasm",
+          }
+
+          # Patterns are assembled from fragments so this workflow file does not
+          # match its own secret signatures.
+          patterns = [
+              ("private key", re.compile("-----" + "BEGIN " + r"(?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY" + "-----")),
+              ("aws access key", re.compile(r"\b" + "AKIA" + r"[0-9A-Z]{16}\b")),
+              ("github token", re.compile(r"\b(?:" + "gh" + r"[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,})\b")),
+              ("slack token", re.compile(r"\b" + "xox" + r"[baprs]-[A-Za-z0-9-]{10,}\b")),
+              ("google api key", re.compile(r"\b" + "AIza" + r"[0-9A-Za-z\-_]{35}\b")),
+              ("stripe live secret", re.compile(r"\b" + "sk_" + "live" + r"_[0-9A-Za-z]{16,}\b")),
+              ("stripe restricted live key", re.compile(r"\b" + "rk_" + "live" + r"_[0-9A-Za-z]{16,}\b")),
+              ("npm token", re.compile(r"\b" + "npm_" + r"[A-Za-z0-9]{36}\b")),
+              ("openai-style secret", re.compile(r"\b" + "sk-" + r"(?:proj-|live-)?[A-Za-z0-9]{20,}\b")),
+              ("sendgrid key", re.compile(r"\b" + "SG" + r"\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}\b")),
+          ]
+
+          findings = []
+          scanned = 0
+          for path in ROOT.rglob("*"):
+              if not path.is_file():
+                  continue
+              if any(part in SKIP_DIRS for part in path.parts):
+                  continue
+              if path.suffix.lower() in SKIP_SUFFIXES:
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except (OSError, UnicodeDecodeError):
+                  continue
+              scanned += 1
+              rel = path.relative_to(ROOT)
+              for label, pattern in patterns:
+                  for match in pattern.finditer(text):
+                      line = text.count("\n", 0, match.start()) + 1
+                      findings.append(f"{rel}:{line}: possible {label}")
+
+          if findings:
+              print("Potential secrets found:")
+              for item in findings:
+                  print(f"  {item}")
+              sys.exit(1)
+
+          print(f"Secret scan clean across {scanned} text file(s).")
+          PY
